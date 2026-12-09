@@ -2,12 +2,15 @@
 
 
 ## AIM:
+
 To develop a sensor application for proximity sensor using sensor manager in Android Studio.
 
 ## EQUIPMENTS REQUIRED:
+
 Android Studio(Min.required Giraffe)
 
 ## ALGORITHM:
+
 Step 1: Open Android Stdio and then click on File -> New -> New project.
 
 Step 2: Then type the Application name as proximitysensor and click Next. 
@@ -20,128 +23,178 @@ Step 5: Design layout in activity_main.xml.
 
 Step 6: Display process of proximitysensor in android mobile devices.
 
+
 Step 7: Save and run the application.
 
 ## PROGRAM:
 ```
 /*
 Program to print the process of proximitysensor in android mobile devices”.
-Developed by: Thirumurugan R
-Registration Number : 212223220118
-
+Developed by: THIRUMURUGAN R
+Registeration Number : 212223220118
 */
 ```
-### AndroidManifest.xml
-```xml
-    <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
 
-    <application
-        android:allowBackup="true"
-        android:label="@string/app_name"
-        android:supportsRtl="true"
-        android:theme="@style/Theme.Sensors">
+## MainActivity.java
 
-        <activity
-            android:name=".MainActivity"
-            android:exported="true">
-
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
-
-        </activity>
-
-    </application>
-
-</manifest>
 ```
-### MainActivity.java
-```java
-package com.example.sensors;
+
+package com.example.proximitysensor;
+
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.os.Bundle;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import android.content.Context;
-import android.hardware.Sensor;
-import android.hardware.SensorManager;
-import android.os.Bundle;
-import android.view.View;
-import android.widget.TextView;
+public class MainActivity extends AppCompatActivity implements SensorEventListener {
 
-import java.util.List;
-
-public class MainActivity extends AppCompatActivity {
-
-    private SensorManager mgr;
-    private TextView txtList;
+    private SensorManager sensorManager;
+    private Sensor proximitySensor;
+    private TextView tvStatus;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        mgr = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        tvStatus = findViewById(R.id.tvStatus);
 
-        txtList = findViewById(R.id.sensorlist);
+        // Get the SensorManager service
+        sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
 
-        List<Sensor> sensorList = mgr.getSensorList(Sensor.TYPE_ALL);
-
-        StringBuilder strBuilder = new StringBuilder();
-
-        for (Sensor s : sensorList) {
-            strBuilder.append(s.getName()).append("\n");
+        // Get the proximity sensor (default)
+        if (sensorManager != null) {
+            proximitySensor = sensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY);
         }
 
-        txtList.setVisibility(View.VISIBLE);
-        txtList.setText(strBuilder.toString());
+        // Check if the device has a proximity sensor
+        if (proximitySensor == null) {
+            tvStatus.setText("This device has NO proximity sensor.");
+
+            Toast.makeText(
+                    this,
+                    "No proximity sensor found",
+                    Toast.LENGTH_LONG
+            ).show();
+
+        } else {
+            tvStatus.setText(
+                    "Proximity sensor ready.\nMove your hand near the top of the phone."
+            );
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+
+        // Register the listener when app is in foreground
+        if (proximitySensor != null) {
+            sensorManager.registerListener(
+                    this,
+                    proximitySensor,
+                    SensorManager.SENSOR_DELAY_NORMAL
+            );
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+
+        // Unregister to save battery when app is in background
+        if (sensorManager != null) {
+            sensorManager.unregisterListener(this);
+        }
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent event) {
+
+        // When proximity sensor value changes
+        if (event.sensor.getType() == Sensor.TYPE_PROXIMITY) {
+
+            float distance = event.values[0];
+
+            // Maximum range value means "far"
+            float maxRange = proximitySensor.getMaximumRange();
+
+            if (distance < maxRange) {
+
+                // Near
+                tvStatus.setText(
+                        "Object is NEAR\nDistance: " + distance + " cm"
+                );
+
+                getWindow().getDecorView().setBackgroundColor(
+                        getResources().getColor(android.R.color.holo_red_dark)
+                );
+
+            } else {
+
+                // Far
+                tvStatus.setText(
+                        "Object is FAR\nDistance: " + distance + " cm"
+                );
+
+                getWindow().getDecorView().setBackgroundColor(
+                        getResources().getColor(android.R.color.holo_green_dark)
+                );
+            }
+        }
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {
+        // Not needed for this app, but required by the interface
     }
 }
+
+``` 
+
+## activity.xml
+
 ```
-### activity_main.xml
-```xml
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="20dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
+    <TextView
+        android:id="@+id/tvStatus"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:text="Proximity Sensor"
+        android:textColor="#FFFFFF"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:gravity="center" />
 
-        <TextView
-            android:id="@+id/title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Available Sensors"
-            android:textSize="22sp"
-            android:textStyle="bold"
-            android:paddingBottom="10dp"/>
+</LinearLayout>
 
-        <TextView
-            android:id="@+id/sensorlist"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textSize="16sp"/>
-
-    </LinearLayout>
-
-</ScrollView>
 ```
+
+
 
 
 ## OUTPUT
 
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/ea61bba5-7600-4b81-b006-90d501e3f121" />
+<img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/ab885753-1859-466a-9195-2c90fee3a679" />
 
 
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/0c76a981-4f78-4f24-891c-d5661e5f2c89" />
+<img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/0481005a-3805-47ec-a437-79826ed02e1a" />
+
+
 
 
 ## RESULT
 Thus a Simple Android Application to display the details of proximity sensor using sensor manager in Android Studio is developed and executed successfully.
+
